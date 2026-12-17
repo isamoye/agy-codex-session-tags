@@ -1,0 +1,13 @@
+{
+  "name": "session-tags",
+  "version": "1.1.0",
+  "description": "管理本机 Codex 会话的标签、备注、筛选与归档。",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "SessionTag",
+    "shortDescription": "管理 Codex 会话的标签与备注",
+    "longDescription": "在本地面板整理 Codex 会话，支持时间与项目分组、标签筛选、批量操作和 JSON 备份。",
+    "category": "Productivity",
+    "defaultPrompt": ["打开 SessionTag"]
+  }
+}

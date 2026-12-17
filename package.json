@@ -1,0 +1,16 @@
+{
+  "name": "agy-codex-session-tags",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local conversation tags and notes for Antigravity and Codex.",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=22.15" },
+  "scripts": {
+    "codex": "node plugins/session-tags/launch.mjs",
+    "codex:desktop": "node plugins/session-tags/desktop/launch.mjs",
+    "install:codex": "codex plugin marketplace add . && codex plugin add session-tags@local-sessiontag",
+    "install:agy": "node scripts/install-agy.mjs",
+    "test": "node --test tests/*/*.test.mjs"
+  }
+}

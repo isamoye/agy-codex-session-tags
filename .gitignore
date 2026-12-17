@@ -1,0 +1,13 @@
+.DS_Store
+node_modules/
+coverage/
+*.log
+*.tmp
+.env*
+.idea/
+.vscode/
+.scratch/
+tags-store.json
+panel.json
+agy-session-tags-*.json
+codex-session-tags-*.json
