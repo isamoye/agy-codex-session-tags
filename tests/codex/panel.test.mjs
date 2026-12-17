@@ -46,6 +46,17 @@ test('面板鉴权、单条与批量打标、备份、归档与恢复', async (t
   assert.equal((await api('/bootstrap')).conversations.length, 2);
 
   const { tag } = await api('/tags', 'POST', { name: '调研' }, 201);
+  const { tag: other } = await api('/tags', 'POST', { name: '开发' }, 201);
+  await api('/batch', 'POST', { conversationIds: ['thr_a'], action: 'addTags', tagIds: [tag.id, other.id] });
+  const tagIds = [other.id, tag.id];
+  const { state } = await api('/tags', 'PATCH', { tagIds });
+  assert.deepEqual(state.tags, [other, tag]);
+  assert.deepEqual(state.conversationTags.thr_a, tagIds);
+  for (const invalid of [[tag.id], [tag.id, tag.id], [tag.id, 'unknown'], null]) {
+    await api('/tags', 'PATCH', { tagIds: invalid }, 400);
+  }
+  assert.deepEqual(createTagStore(dataDir).getState(), state);
+  await api('/tags/' + other.id, 'DELETE');
   const link = { tagId: tag.id, selected: true };
   await api('/conversations/thr_a/tags', 'POST', link);
   await api('/conversations/thr_a/tags', 'POST', link);

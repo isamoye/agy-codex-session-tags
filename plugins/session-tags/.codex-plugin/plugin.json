@@ -1,6 +1,6 @@
 {
   "name": "session-tags",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "管理本机 Codex 会话的标签、备注、筛选与归档。",
   "skills": "./skills/",
   "interface": {

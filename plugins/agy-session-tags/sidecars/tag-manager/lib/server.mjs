@@ -245,6 +245,12 @@ export function createTagManagerServer({
         return;
       }
 
+      if (method === 'PATCH' && pathname === '/api/tags') {
+        store.reorderTags((await readJsonBody(req))?.tagIds);
+        sendJson(res, 200, { state: store.getState() });
+        return;
+      }
+
       // Update / Delete tag: /api/tags/:id
       const tagMatch = pathname.match(/^\/api\/tags\/([^/]+)$/);
       if (tagMatch) {

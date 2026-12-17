@@ -65,7 +65,7 @@ async function withAppServer(run) {
   }
 
   try {
-    await request('initialize', { clientInfo: { name: 'codex-session-tags', version: '1.1.0' } });
+    await request('initialize', { clientInfo: { name: 'codex-session-tags', version: '1.2.0' } });
     child.stdin.write('{"method":"initialized"}\n');
     return await run(request);
   } finally {

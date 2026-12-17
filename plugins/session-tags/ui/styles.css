@@ -489,6 +489,11 @@ progress::-webkit-progress-value { border-radius: 4px; background: var(--blue); 
 .swatch svg { stroke-width: 2.75; width: 13px; }
 #manageTagList { border-top: 1px solid var(--line); max-height: 32vh; overflow: auto; padding-top: 8px; }
 .library-row { min-height: 39px; gap: 2px; }
+.tag-grip { cursor: grab; width: 24px; color: var(--muted); }
+.tag-grip:active { cursor: grabbing; }
+.library-row.dragging { opacity: .45; }
+.library-row[data-drop="before"] { box-shadow: inset 0 2px var(--blue); }
+.library-row[data-drop="after"] { box-shadow: inset 0 -2px var(--blue); }
 .library-row > .truncate { flex: 1; }
 .library-tag { flex: 1; min-width: 0; justify-content: flex-start; gap: 8px; }
 .library-tag small { margin-left: auto; }

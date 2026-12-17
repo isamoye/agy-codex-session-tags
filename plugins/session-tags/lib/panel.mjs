@@ -105,6 +105,10 @@ export async function startPanel({ dataDir, port, list = listConversations, read
       if (method === 'POST' && path === '/api/tags') {
         return stateResponse({ tag: store.createTag(await readJson(request)) }, 201);
       }
+      if (method === 'PATCH' && path === '/api/tags') {
+        store.reorderTags((await readJson(request))?.tagIds);
+        return stateResponse();
+      }
       if (tag && method === 'PATCH') {
         return stateResponse({ tag: store.updateTag(decodeURIComponent(tag[1]), await readJson(request)) });
       }

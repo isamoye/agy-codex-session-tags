@@ -1,7 +1,7 @@
 {
   "name": "agy-session-tags",
   "displayName": "SessionTag",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "通过桌面管理页和会话快捷按钮管理 Antigravity 标签：支持彩色自定义标签、当前会话快捷打标、按标签筛选与一键跳转、批量归档与可选标题前缀同步。",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [

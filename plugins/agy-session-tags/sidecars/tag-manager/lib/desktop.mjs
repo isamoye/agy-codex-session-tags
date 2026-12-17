@@ -9,7 +9,7 @@ const PORT_FILE = join(homedir(), 'Library', 'Application Support', 'Antigravity
 const API_ROUTES = {
   GET: /^\/api\/(bootstrap|export|conversations\/[a-z\d-]+\/tags)$/i,
   POST: /^\/api\/(tags|batch|import|sync-titles|conversations\/[a-z\d-]+\/(tags|note))$/i,
-  PATCH: /^\/api\/(settings|tags\/[^/?#]+|conversations\/[a-z\d-]+\/annotations)$/i,
+  PATCH: /^\/api\/(settings|tags|tags\/[^/?#]+|conversations\/[a-z\d-]+\/annotations)$/i,
   DELETE: /^\/api\/(tags\/[^/?#]+|conversations\/[a-z\d-]+)$/i,
 };
 

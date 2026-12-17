@@ -140,7 +140,22 @@ export function createTagStore(dataDir) {
   }
 
   function getState() {
-    return structuredClone(state);
+    const snapshot = structuredClone(state);
+    const order = new Map(snapshot.tags.map((tag, index) => [tag.id, index]));
+    for (const ids of Object.values(snapshot.conversationTags)) {
+      if (ids.length > 1) ids.sort((a, b) => order.get(a) - order.get(b));
+    }
+    return snapshot;
+  }
+
+  function reorderTags(ids) {
+    const byId = new Map(state.tags.map(tag => [tag.id, tag]));
+    if (!Array.isArray(ids) || ids.length !== byId.size || new Set(ids).size !== ids.length ||
+        !ids.every(id => byId.has(id))) {
+      throw new Error('无效的标签顺序，请刷新后重试');
+    }
+    state.tags = ids.map(id => byId.get(id));
+    saveToDisk();
   }
 
   function getAllTagNames() {
@@ -148,9 +163,8 @@ export function createTagStore(dataDir) {
   }
 
   function getConversationTagNames(conversationId) {
-    const ids = state.conversationTags[conversationId] || [];
-    const byId = new Map(state.tags.map((t) => [t.id, t.name]));
-    return ids.map((id) => byId.get(id)).filter(Boolean);
+    const ids = new Set(state.conversationTags[conversationId]);
+    return state.tags.filter(tag => ids.has(tag.id)).map(tag => tag.name);
   }
 
   function createTag({ name, color } = {}) {
@@ -376,6 +390,7 @@ export function createTagStore(dataDir) {
     getAllTagNames,
     getConversationTagNames,
     createTag,
+    reorderTags,
     updateTag,
     deleteTag,
     setConversationTags,

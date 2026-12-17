@@ -75,6 +75,7 @@ If Antigravity already exposes a local debugging endpoint, the plugin also tries
 | Group by project | Open the gear menu and turn on **按项目分组**. Search expands matching groups. Clear the search to restore your view. |
 | Organize several rows | **批量选择** lets you add or remove tags and archive conversations. Select all covers expanded rows only. |
 | Review your library | **管理标签** shows tag usage, lets you rename or recolor a tag, and shows how many conversations have tags. |
+| Reorder tags | In **管理标签**, drag the six-dot handle or focus it and press ↑ or ↓. Each app saves its own order for filters, pickers, conversation labels, and sidebar dots. |
 | Restore an archive | Enable **筛选 → 包含已归档会话**, then choose **⋯ → 取消归档**. |
 
 **Antigravity only** — Pin or star conversations, sync tags to the host, or prefix titles with tags. **彻底删除** permanently deletes selected archived conversations from Antigravity, including their contents, local notes, and tag links. Review the confirmation list carefully. A tag backup cannot undo deletion.

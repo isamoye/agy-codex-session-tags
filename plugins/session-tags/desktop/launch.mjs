@@ -16,7 +16,7 @@ const appFrame = /^app:\/\/-\/index\.html(?:[?#]|$)/;
 const routes = {
   GET: /^\/api\/(bootstrap(\?archived=1)?|export)$/,
   POST: /^\/api\/(tags|batch|import|conversations\/[\w-]+\/(tags|note))$/,
-  PATCH: /^\/api\/(settings|tags\/[^/?#]+|conversations\/[\w-]+\/annotations)$/,
+  PATCH: /^\/api\/(settings|tags|tags\/[^/?#]+|conversations\/[\w-]+\/annotations)$/,
   DELETE: /^\/api\/tags\/[^/?#]+$/,
 };
 
@@ -29,7 +29,7 @@ export async function mountSidebar(cdp, getPanelUrl, reportError) {
         location.pathname !== '/index.html' || globalThis.sessionTagReply) return;
     ${script}
     ${sidebar}
-    mountSidebarUI(${JSON.stringify(markup)}, ${JSON.stringify(css)});
+    mountSidebarUI(${JSON.stringify(markup)}, ${JSON.stringify(css)}, ${THREAD_ID});
   })()`;
   const targets = new Map();
   const contexts = new Map();

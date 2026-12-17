@@ -1,4 +1,4 @@
-function mountSidebarUI(markup, css) {
+function mountSidebarUI(markup, css, threadIdPattern) {
   const pending = new Map();
   let sequence = 0;
   function request(path, method = 'GET', body) {
@@ -58,6 +58,12 @@ function mountSidebarUI(markup, css) {
     }
     [data-sessiontag-dots] i { width: 6px; height: 6px; border-radius: 50%; }
     [data-sessiontag-dots] i:only-child { width: 8px; height: 8px; }
+    [data-sessiontag-quick] {
+      -webkit-app-region: no-drag; pointer-events: auto; flex: none;
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 28px; height: 28px; border-radius: 7px;
+    }
+    [data-sessiontag-quick]:last-child { margin-inline-start: auto; }
     [data-sessiontag-quick]:hover, [data-sessiontag-quick][aria-expanded=true] {
       background: color-mix(in srgb,currentColor 8%,transparent);
     }
@@ -144,10 +150,21 @@ function mountSidebarUI(markup, css) {
     }, desktop.anchor ? 'quick' : 'dashboard');
   }
 
+  // Inactive tabs stay mounted, including their title bars and conversation IDs.
+  function onPage(selector) {
+    return document.querySelector('[data-app-shell-active-page="true"] ' + selector +
+      ':not([data-app-shell-active-page="false"] *, [hidden], [hidden] *, [inert], [inert] *)');
+  }
+
   function activeThread() {
     const active = sidebar?.querySelector('[data-app-action-sidebar-thread-active="true"]');
-    if (active) return active.matches(rowSelector) ? active.dataset.sidebarArchiveThreadId : undefined;
-    return document.querySelector('[data-app-shell-active-page] main [data-response-update-thread]')?.dataset.responseUpdateThread;
+    if (active && !active.matches(rowSelector)) return;
+    const message = onPage('main [data-response-update-thread]')?.dataset;
+    if (message?.responseUpdateHost && message.responseUpdateHost !== 'local') return;
+    const composer = onPage('[data-above-composer-conversation-id]')?.dataset.aboveComposerConversationId;
+    const id = composer || message?.responseUpdateThread || active?.dataset.sidebarArchiveThreadId;
+    if (active && active.dataset.sidebarArchiveThreadId !== id) return;
+    if (id && threadIdPattern.test(id)) return id;
   }
 
   function closePicker(restore = false) {
@@ -172,22 +189,29 @@ function mountSidebarUI(markup, css) {
   });
 
   function mountQuick() {
-    const first = sidebar && !page && document.querySelector(
-      '[data-app-shell-active-page] [data-app-shell-titlebar] [data-control-group] button.conversation-header-control:not([data-sessiontag-quick])');
-    const id = first && activeThread();
+    const header = !page && (onPage('[data-app-shell-titlebar]') || onPage('[data-app-shell-header-toolbar]'));
+    const id = header && activeThread();
     if (picker && picker.dataset.sessiontagPicker !== id) closePicker();
     if (!id) { quick.remove(); return; }
-    if (quick.nextElementSibling !== first) {
+    const first = header.querySelector(
+      '[data-control-group] button.conversation-header-control:not([data-sessiontag-quick], [hidden], [hidden] *, [inert] *)');
+    if (first && quick.nextElementSibling !== first) {
       quick.className = first.className;
       first.before(quick);
+    } else if (!first) {
+      const toolbar = header.querySelector('[data-app-shell-header-toolbar]:not([inert], [inert] *, [hidden], [hidden] *)') || header;
+      if (quick.parentElement !== toolbar) {
+        quick.className = 'conversation-header-control';
+        toolbar.append(quick);
+      }
     }
   }
 
   button.addEventListener('click', () => {
     if (page) return close();
     const workspace = button.closest('[data-app-shell-workspace]');
-    const surface = workspace?.querySelector('[data-app-shell-active-page] [data-app-shell-page-surface]');
-    if (!surface) return;
+    const surface = onPage('[data-app-shell-page-surface]');
+    if (!surface || !workspace) return;
     page = dashboard;
     const left = button.closest('aside') || sidebar;
     page.style.insetInlineStart = left.offsetWidth + 'px';
@@ -226,13 +250,13 @@ function mountSidebarUI(markup, css) {
         renderDots();
       }
     }
+    if (!style.isConnected) document.head.append(style);
     mountQuick();
     if (!sidebar) { button.remove(); return; }
     if (!loadedTags) {
       loadedTags = true;
       request('/api/export').then(syncTags).catch(() => { button.title = '打开 SessionTag 刷新标签'; });
     }
-    if (!style.isConnected) document.head.append(style);
     if (anchor.nextElementSibling !== button) {
       button.className = anchor.className;
       anchor.after(button);
@@ -242,7 +266,11 @@ function mountSidebarUI(markup, css) {
   let frame;
   new MutationObserver(() => {
     if (!frame) frame = requestAnimationFrame(() => { frame = 0; mount(); });
-  }).observe(document, { subtree: true, childList: true, attributeFilter: ['data-sidebar-destination', 'data-app-action-sidebar-thread-active', 'data-response-update-thread'] });
+  }).observe(document, { subtree: true, childList: true, attributeFilter: [
+    'data-sidebar-destination', 'data-app-action-sidebar-thread-active', 'data-sidebar-archive-thread-id',
+    'data-app-shell-active-page', 'data-above-composer-conversation-id', 'data-response-update-thread',
+    'data-response-update-host', 'hidden', 'inert',
+  ] });
   navigation.addEventListener('currententrychange', () => {
     if (picker) closePicker();
     if (page) close(false);

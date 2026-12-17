@@ -178,6 +178,21 @@ describe('TagManagerServer HTTP API', () => {
       assert.deepEqual(picker.tags, [tag]);
       assert.deepEqual(picker.conversationTags, { 'conv-a': [tag.id] });
 
+      const other = store.createTag({ name: '评审' });
+      store.setConversationTags('conv-a', [tag.id, other.id]);
+      const updates = mockConvs.updates.length;
+      const reorder = tagIds => fetch(base + '/api/tags', {
+        method: 'PATCH', headers, body: JSON.stringify({ tagIds }),
+      });
+      const ordered = [other.id, tag.id];
+      const { state } = await (await reorder(ordered)).json();
+      assert.deepEqual(state.tags, [other, tag]);
+      assert.deepEqual(state.conversationTags['conv-a'], ordered);
+      assert.equal((await reorder([tag.id, tag.id])).status, 400);
+      assert.deepEqual(createTagStore(dir).getState(), state);
+      assert.equal(mockConvs.updates.length, updates);
+      store.deleteTag(other.id);
+
       // Rename tag propagates to conversation title
       const renRes = await fetch(`${base}/api/tags/${tag.id}`, {
         method: 'PATCH',

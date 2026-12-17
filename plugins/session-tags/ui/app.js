@@ -161,6 +161,7 @@ function mountSessionTags(root, host, mode = 'panel') {
     plus: 'M5 12h14M12 5v14',
     check: 'M4 12l5 5L20 6',
     message: 'M21 11.5a9 9 0 0 1-9 9 10 10 0 0 1-4-.9L3 21l1.4-4.7A9 9 0 1 1 21 11.5Z',
+    grip: 'M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01',
     more: 'M5 12h.01M12 12h.01M19 12h.01',
     edit: 'm15 5 4 4M4 16 17 3a2 2 0 0 1 3 0l1 1a2 2 0 0 1 0 3L8 20l-5 1Z',
     delete: 'M3 6h18M9 6V3h6v3M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14M10 10v7m4-7v7',
@@ -178,7 +179,7 @@ function mountSessionTags(root, host, mode = 'panel') {
     svg.setAttribute('aria-hidden', 'true');
     const path = document.createElementNS(svg.namespaceURI, 'path');
     path.setAttribute('d', paths[name]);
-    if (name === 'more') path.setAttribute('stroke-width', '3.25');
+    if (name === 'more' || name === 'grip') path.setAttribute('stroke-width', '3.25');
     svg.append(path);
     return svg;
   }
@@ -766,6 +767,30 @@ function mountSessionTags(root, host, mode = 'panel') {
     }, state.createColor === color && icon('check'))));
   }
 
+  async function moveTag(from, to) {
+    const library = byId('manageTagList');
+    if (library.inert || from === to || !state.tags[to]) return;
+    const tagIds = state.tags.map(tag => tag.id);
+    const [id] = tagIds.splice(from, 1);
+    tagIds.splice(to, 0, id);
+    library.inert = true;
+    try {
+      const res = await api('/api/tags', { method: 'PATCH', body: { tagIds } });
+      applyStoreState(res.state);
+      renderManageTagList();
+      render();
+      showToast('标签顺序已保存');
+    } catch (err) {
+      showToast(err.message);
+    } finally {
+      library.inert = false;
+      if (layer === byId('tagManagerModal')) {
+        const index = state.tags.findIndex(tag => tag.id === id);
+        library.children[index]?.querySelector('.tag-grip')?.focus();
+      }
+    }
+  }
+
   function renderManageTagList() {
     const total = state.conversations.length;
     const { counts, tagged } = distribution(state.conversations);
@@ -777,8 +802,8 @@ function mountSessionTags(root, host, mode = 'panel') {
       ]),
       el('progress', { value: tagged, max: total || 1, 'aria-label': '会话打标进度' }),
     );
-    const sorted = [...state.tags].sort((a, b) => (counts.get(b.id) || 0) - (counts.get(a.id) || 0));
-    const rows = sorted.map(tag => {
+    let dragging;
+    const rows = state.tags.map((tag, index) => {
       const count = counts.get(tag.id) || 0;
       const choose = el('button', { class: 'library-tag', title: '查看「' + tag.name + '」的会话', onClick: () => {
         closeLayer(false);
@@ -810,9 +835,43 @@ function mountSessionTags(root, host, mode = 'panel') {
         row.replaceChildren(el('span', { class: 'truncate', text: '删除「' + tag.name + '」？' }), cancel, confirm);
         cancel.focus();
       });
-      const row = el('div', { class: 'library-row' }, [
-        choose, iconButton('edit', '编辑名称和颜色', () => editTag(tag)), remove,
-      ]);
+      const hint = '拖动「' + tag.name + '」排序，或按上下方向键移动';
+      const grip = el('button', {
+        type: 'button', class: 'icon-only tag-grip', title: hint, 'aria-label': hint,
+        draggable: 'true', disabled: state.tags.length < 2,
+        onKeyDown(e) {
+          if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+          e.preventDefault();
+          moveTag(index, index + (e.key === 'ArrowUp' ? -1 : 1));
+        },
+        onDragStart(e) {
+          dragging = index;
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setDragImage(row, 15, row.offsetHeight / 2);
+          row.classList.add('dragging');
+        },
+        onDragEnd() {
+          dragging = undefined;
+          row.classList.remove('dragging');
+          for (const item of rows) item.removeAttribute('data-drop');
+        },
+      }, icon('grip'));
+      const row = el('div', {
+        class: 'library-row',
+        onDragOver(e) {
+          if (dragging === undefined || dragging === index) return;
+          e.preventDefault();
+          row.dataset.drop = dragging < index ? 'after' : 'before';
+        },
+        onDragLeave(e) {
+          if (!row.contains(e.relatedTarget)) row.removeAttribute('data-drop');
+        },
+        onDrop(e) {
+          if (dragging === undefined) return;
+          e.preventDefault();
+          moveTag(dragging, index);
+        },
+      }, [grip, choose, iconButton('edit', '编辑名称和颜色', () => editTag(tag)), remove]);
       return row;
     });
     if (!rows.length) rows.push(el('p', { class: 'hint', text: '还没有标签' }));
@@ -1146,6 +1205,7 @@ function mountSessionTags(root, host, mode = 'panel') {
       },
       updateTags(next) {
         applyStoreState(next);
+        if (layer === byId('tagManagerModal')) renderManageTagList();
         render();
       },
     };
